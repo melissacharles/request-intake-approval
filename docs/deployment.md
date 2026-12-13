@@ -94,7 +94,9 @@ Repeat with the Prod settings file.
 
 ## The Form
 
-Microsoft Forms isn't solution-aware. Each environment has its own form, owned by the service account, and the intake flow's trigger points at that environment's form ID. Recreate the form from `docs/images/form.png` or duplicate it from Dev.
+Microsoft Forms isn't solution-aware. Each environment has its own form, owned by the service account. The intake flow's trigger reads the form ID from `ria_IntakeFormId`, so set it in that environment's settings file. The ID is the `id=` value in the form's edit URL. Recreate the form from `docs/images/form.png` or duplicate it from Dev.
+
+The intake flow reads answers by question ID, not question text. Check the question IDs on the new form (open `/formapi/api/forms('<form-id>')/questions` while signed in to Forms). If they differ from Dev, update the field mapping in `Create request item`, `Get routing rows for request type` and `Keep department specific rows` in Dev and release a new version.
 
 ## Rolling back
 

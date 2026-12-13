@@ -4,16 +4,23 @@ Two cloud flows, both inside the solution.
 
 ## Intake - New Request
 
-**Trigger:** Microsoft Forms, *When a new response is submitted*.
+**Trigger:** Microsoft Forms, *When a new response is submitted*, on the form in `ria_IntakeFormId`.
 
 ```
+Build link to this run                        used for FlowRunUrl and the admin alert
+
 Try (Scope)
   Get response details
-  Create item in Requests            Status = Submitted, FlowRunUrl = this run
-  Get items from Approval Routing    filter: Active, RequestType, Department in (dept, 'Any')
-  Build the approval chain           dedupe by Stage, department row wins over 'Any'
-  If chain is empty -> throw          handled by Catch
-  Update item                        Status = Pending Approval, TotalStages
+  Look up requester name                      SharePoint ensureuser, so RequesterName is the display name
+  Create request item                         Status = Submitted, FlowRunUrl = this run
+  Get routing rows for request type           filter: Active, RequestType, Department in (dept, 'Any'), order by Stage
+  Keep department specific rows
+  List department specific stages
+  Keep Any rows without a department override
+  Build the approval chain                    union of the two, sorted by Stage
+  Check a route was found
+    if empty: Fail because no routing rows match
+  Set status to Pending Approval              TotalStages
   Send confirmation email to requester
 
   Apply to each stage (sequential, concurrency 1)
@@ -25,14 +32,19 @@ Try (Scope)
   Send outcome email to requester
 
 Catch (Scope, runs after Try has failed or timed out)
-  Update item: Status = Error
-  Post to admin channel: request ID, failed action, link to this run
-  Terminate as Failed                 so the run shows red in run history
+  Find the failed action                      filters result('Try') for the failed step
+  Check a request item was created
+    if yes: Mark request as Error
+  Post alert to admin channel                 request ID, failed action, error, link to this run
+  End run as failed                           so the run shows red in run history
 ```
 
 Notes:
 - The loop runs one stage at a time. Concurrency on *Apply to each* is set to 1 so stage 2 never starts before stage 1 is decided.
 - Every update writes `FlowRunUrl`, so an admin can open the exact run from the list item.
+- Power Automate has no throw action. `Fail because no routing rows match` is a Compose that converts a sentence to a number, which always fails, so the request lands in Catch with that sentence as the error.
+- Update item needs the list's required columns on every call, so each update passes Title, RequestType, Department and RequesterEmail through from `Create request item`.
+- Form answers are read by question ID (the `r...` keys in the response), not by question text.
 
 ## Approval - Run Stage (child flow)
 

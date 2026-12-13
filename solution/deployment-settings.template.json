@@ -5,6 +5,7 @@
     { "SchemaName": "ria_RoutingList", "Value": "<approval-routing-list-id>" },
     { "SchemaName": "ria_AdminTeamId", "Value": "<admin-team-id>" },
     { "SchemaName": "ria_AdminChannelId", "Value": "<admin-channel-id>" },
+    { "SchemaName": "ria_IntakeFormId", "Value": "<request-form-id>" },
     { "SchemaName": "ria_DefaultEscalationHours", "Value": "48" }
   ],
   "ConnectionReferences": [
