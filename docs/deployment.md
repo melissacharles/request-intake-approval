@@ -87,7 +87,7 @@ Fill in the environment variable values and the connection ID for each connectio
 
 After import:
 1. Turn on both flows. Flows that use connection references sometimes import turned off.
-2. Share the app with the requester group.
+2. Share the app with the requester group, and give that group Edit permission on the Requests list. The app reads and cancels requests with each user's own SharePoint connection.
 3. Submit one test request end to end and check the Requests list, the approval email and the outcome email.
 
 Repeat with the Prod settings file.

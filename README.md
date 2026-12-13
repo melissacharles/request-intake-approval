@@ -89,7 +89,7 @@ solution/
 
 ## Known limits
 
-- SharePoint has no row-level security. Requesters can read the Requests list through the app's connection, so this pattern fits internal, low-sensitivity requests. Sensitive requests should move to Dataverse (see [ADR 0001](docs/decisions/0001-sharepoint-over-dataverse.md)).
+- SharePoint has no row-level security. The app uses each requester's own connection, and the Cancel button writes to the list, so requesters need edit rights on the Requests list. That means they could open the list in SharePoint and see or change other people's requests. This pattern fits internal, low-sensitivity requests. Sensitive requests should move to Dataverse (see [ADR 0001](docs/decisions/0001-sharepoint-over-dataverse.md)).
 - Approvals run under the flow owner's connection. In production this should be a service account, not a person.
 
 ## License

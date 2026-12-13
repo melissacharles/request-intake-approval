@@ -48,7 +48,7 @@ stateDiagram-v2
 
 | Who | Access |
 |---|---|
-| Requesters | Submit through the Form. Read access to the Requests list through the app. The app filters to their own requests. |
+| Requesters | Submit through the Form. Edit access to the Requests list, because the app's Cancel button updates the item with the requester's own connection. The app filters to their own requests, but SharePoint itself doesn't. |
 | Approvers | Answer from the approval email. No direct list edit rights needed. |
 | Business owner | Edit rights on the Approval Routing list only. |
 | Admins | Full control of the site, owners of the flows. |
