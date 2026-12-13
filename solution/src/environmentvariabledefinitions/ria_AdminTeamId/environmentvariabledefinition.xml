@@ -1,0 +1,13 @@
+<environmentvariabledefinition schemaname="ria_AdminTeamId">
+  <description default="ID of the Teams team that receives failure alerts">
+    <label description="ID of the Teams team that receives failure alerts" languagecode="1033" />
+  </description>
+  <displayname default="Admin Team Id">
+    <label description="Admin Team Id" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

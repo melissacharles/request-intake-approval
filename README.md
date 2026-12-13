@@ -57,6 +57,7 @@ scripts/
   Import-Solution.ps1        imports the managed solution with deployment settings
 solution/
   src/                       unpacked solution source
+  canvas-src/                the app's screens as .pa.yaml, copied out for review
   deployment-settings.template.json
 .github/workflows/
   solution-check.yml         runs the solution checker on demand

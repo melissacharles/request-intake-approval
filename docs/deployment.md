@@ -63,9 +63,11 @@ Copy the two list IDs it prints. They go in the deployment settings.
 ./scripts/Export-Solution.ps1 -EnvironmentUrl "https://contoso-dev.crm.dynamics.com"
 ```
 
-This exports both the unmanaged and managed packages, unpacks the unmanaged one into `solution/src/` for source control, and leaves the managed zip in `out/`.
+This exports both the unmanaged and managed packages, unpacks the unmanaged one into `solution/src/` for source control, and leaves both zips in `out/`.
 
-Commit `solution/src/` after every export.
+The Power Platform CLI no longer unpacks canvas apps, so the app stays as an `.msapp` file in `solution/src/CanvasApps/`. The script copies the app's `.pa.yaml` screen files into `solution/canvas-src/` so app changes are readable in a diff. That folder is a read-only copy. Edit the app in Power Apps Studio, not there.
+
+Commit `solution/src/` and `solution/canvas-src/` after every export. Then check that `solution/src/environmentvariabledefinitions/` has no `environmentvariablevalues.json` files, so no Dev values are in the package.
 
 ## 3. Prepare deployment settings
 
