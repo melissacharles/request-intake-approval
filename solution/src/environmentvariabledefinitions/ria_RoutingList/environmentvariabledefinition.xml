@@ -1,0 +1,18 @@
+<environmentvariabledefinition schemaname="ria_RoutingList">
+  <apiid>/providers/microsoft.powerapps/apis/shared_sharepointonline</apiid>
+  <description default="Approval Routing list on the requests site">
+    <label description="Approval Routing list on the requests site" languagecode="1033" />
+  </description>
+  <displayname default="Routing List">
+    <label description="Routing List" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <parameterkey>table</parameterkey>
+  <parentdefinitionid>
+    <schemaname>ria_SiteUrl</schemaname>
+  </parentdefinitionid>
+  <secretstore>0</secretstore>
+  <type>100000004</type>
+</environmentvariabledefinition>

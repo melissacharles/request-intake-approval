@@ -1,0 +1,14 @@
+<environmentvariabledefinition schemaname="ria_DefaultEscalationHours">
+  <defaultvalue>48</defaultvalue>
+  <description default="Hours to wait before escalating when a routing row has no EscalationHours">
+    <label description="Hours to wait before escalating when a routing row has no EscalationHours" languagecode="1033" />
+  </description>
+  <displayname default="Default Escalation Hours">
+    <label description="Default Escalation Hours" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000001</type>
+</environmentvariabledefinition>

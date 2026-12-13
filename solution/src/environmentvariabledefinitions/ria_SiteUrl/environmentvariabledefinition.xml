@@ -1,0 +1,15 @@
+<environmentvariabledefinition schemaname="ria_SiteUrl">
+  <apiid>/providers/microsoft.powerapps/apis/shared_sharepointonline</apiid>
+  <description default="SharePoint site that holds the Requests and Approval Routing lists">
+    <label description="SharePoint site that holds the Requests and Approval Routing lists" languagecode="1033" />
+  </description>
+  <displayname default="Site Url">
+    <label description="Site Url" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <parameterkey>dataset</parameterkey>
+  <secretstore>0</secretstore>
+  <type>100000004</type>
+</environmentvariabledefinition>

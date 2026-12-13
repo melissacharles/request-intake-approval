@@ -40,7 +40,9 @@ function Ensure-List {
     $list = Get-PnPList -Identity $Title -ErrorAction SilentlyContinue
     if (-not $list) {
         Write-Host "Creating list $Title"
-        $list = New-PnPList -Title $Title -Url "Lists/$Url" -Template GenericList -EnableVersioning
+        New-PnPList -Title $Title -Url "Lists/$Url" -Template GenericList -EnableVersioning | Out-Null
+        # New-PnPList doesn't return the list in PnP PowerShell 3.x, so read it back to get the ID.
+        $list = Get-PnPList -Identity $Title
     }
     else {
         Write-Host "List $Title already exists"

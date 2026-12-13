@@ -22,7 +22,7 @@ Use SharePoint lists, and design around their limits from the start:
 ## Consequences
 
 - No premium licenses needed. The app runs on the seeded Microsoft 365 Power Apps rights.
-- No row-level security. Anyone who can read the Requests list through the app's connection could see other people's requests by browsing the list directly. Acceptable for this data, not for HR, medical or financial requests.
+- No row-level security. Requesters need edit rights on the Requests list so the app can cancel requests, so anyone using the app could also see or change other people's requests by opening the list directly. Acceptable for this data, not for HR, medical or financial requests.
 - No real relationships or transactions. The flows keep the two lists consistent.
 
 ## When to revisit

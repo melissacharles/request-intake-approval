@@ -1,0 +1,471 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ria_sharedsharepointonline"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
+      "shared_approvals": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ria_sharedapprovals"
+        },
+        "api": {
+          "name": "shared_approvals"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Site Url (ria_SiteUrl)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ria_SiteUrl"
+          }
+        },
+        "Requests List (ria_RequestsList)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ria_RequestsList"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "title": "RequestId",
+                  "type": "number",
+                  "x-ms-dynamically-added": true,
+                  "description": "ID of the item in the Requests list",
+                  "x-ms-content-hint": "NUMBER"
+                },
+                "number_1": {
+                  "title": "Stage",
+                  "type": "number",
+                  "x-ms-dynamically-added": true,
+                  "description": "Stage number from the routing list",
+                  "x-ms-content-hint": "NUMBER"
+                },
+                "text": {
+                  "title": "ApproverEmail",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Primary approver",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_1": {
+                  "title": "BackupApproverEmail",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Gets the approval if the primary doesn't respond in time",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "number_2": {
+                  "title": "EscalationHours",
+                  "type": "number",
+                  "x-ms-dynamically-added": true,
+                  "description": "Hours to wait before escalating",
+                  "x-ms-content-hint": "NUMBER"
+                }
+              },
+              "required": [
+                "number",
+                "number_1",
+                "text",
+                "text_1",
+                "number_2"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Initialize_outcome": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Outcome",
+                "type": "string",
+                "value": "Cancelled"
+              }
+            ]
+          },
+          "runAfter": {}
+        },
+        "Initialize_decided_by": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "DecidedBy",
+                "type": "string",
+                "value": ""
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_outcome": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Initialize_comments": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Comments",
+                "type": "string",
+                "value": ""
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_decided_by": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Get_the_request": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetItem",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('Site Url (ria_SiteUrl)')",
+              "table": "@parameters('Requests List (ria_RequestsList)')",
+              "id": "@triggerBody()?['number']"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {
+            "Initialize_comments": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Check_the_request_is_still_open": {
+          "type": "If",
+          "expression": {
+            "or": [
+              {
+                "equals": [
+                  "@body('Get_the_request')?['Status']?['Value']",
+                  "Pending Approval"
+                ]
+              },
+              {
+                "equals": [
+                  "@body('Get_the_request')?['Status']?['Value']",
+                  "Escalated"
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "Record_current_stage_and_approver": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "PatchItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('Site Url (ria_SiteUrl)')",
+                  "table": "@parameters('Requests List (ria_RequestsList)')",
+                  "id": "@triggerBody()?['number']",
+                  "item/Title": "@body('Get_the_request')?['Title']",
+                  "item/RequestType/Value": "@body('Get_the_request')?['RequestType']?['Value']",
+                  "item/Department/Value": "@body('Get_the_request')?['Department']?['Value']",
+                  "item/RequesterEmail": "@body('Get_the_request')?['RequesterEmail']",
+                  "item/CurrentStage": "@triggerBody()?['number_1']",
+                  "item/CurrentApproverEmail": "@triggerBody()?['text']",
+                  "item/Status/Value": "Pending Approval"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {}
+            },
+            "Ask_primary_approver": {
+              "type": "OpenApiConnectionWebhook",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_approvals",
+                  "operationId": "StartAndWaitForAnApproval",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_approvals"
+                },
+                "parameters": {
+                  "approvalType": "Basic",
+                  "WebhookApprovalCreationInput/title": "Request #@{triggerBody()?['number']}: @{body('Get_the_request')?['Title']} (stage @{triggerBody()?['number_1']})",
+                  "WebhookApprovalCreationInput/assignedTo": "@triggerBody()?['text']",
+                  "WebhookApprovalCreationInput/details": "**Requester:** @{body('Get_the_request')?['RequesterName']} (@{body('Get_the_request')?['RequesterEmail']})\n\n**Type:** @{body('Get_the_request')?['RequestType']?['Value']}  \n**Department:** @{body('Get_the_request')?['Department']?['Value']}  \n**Priority:** @{body('Get_the_request')?['Priority']?['Value']}\n\n@{body('Get_the_request')?['Description']}",
+                  "WebhookApprovalCreationInput/itemLink": "@{parameters('Site Url (ria_SiteUrl)')}/Lists/Requests/DispForm.aspx?ID=@{triggerBody()?['number']}",
+                  "WebhookApprovalCreationInput/itemLinkDescription": "Open request #@{triggerBody()?['number']}",
+                  "WebhookApprovalCreationInput/enableNotifications": true,
+                  "WebhookApprovalCreationInput/enableReassignment": true
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "limit": {
+                "timeout": "@{concat('PT', string(triggerBody()?['number_2']), 'H')}"
+              },
+              "runAfter": {
+                "Record_current_stage_and_approver": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Escalate_to_backup": {
+              "type": "Scope",
+              "actions": {
+                "Mark_request_as_Escalated": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "PatchItem",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                    },
+                    "parameters": {
+                      "dataset": "@parameters('Site Url (ria_SiteUrl)')",
+                      "table": "@parameters('Requests List (ria_RequestsList)')",
+                      "id": "@triggerBody()?['number']",
+                      "item/Title": "@body('Get_the_request')?['Title']",
+                      "item/RequestType/Value": "@body('Get_the_request')?['RequestType']?['Value']",
+                      "item/Department/Value": "@body('Get_the_request')?['Department']?['Value']",
+                      "item/RequesterEmail": "@body('Get_the_request')?['RequesterEmail']",
+                      "item/Status/Value": "Escalated",
+                      "item/CurrentApproverEmail": "@triggerBody()?['text_1']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {}
+                },
+                "Ask_backup_approver": {
+                  "type": "OpenApiConnectionWebhook",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_approvals",
+                      "operationId": "StartAndWaitForAnApproval",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_approvals"
+                    },
+                    "parameters": {
+                      "approvalType": "Basic",
+                      "WebhookApprovalCreationInput/title": "Escalated: Request #@{triggerBody()?['number']}: @{body('Get_the_request')?['Title']} (stage @{triggerBody()?['number_1']})",
+                      "WebhookApprovalCreationInput/assignedTo": "@triggerBody()?['text_1']",
+                      "WebhookApprovalCreationInput/details": "@{triggerBody()?['text']} didn't respond in time, so this request has come to you as the backup approver.\n\n**Requester:** @{body('Get_the_request')?['RequesterName']} (@{body('Get_the_request')?['RequesterEmail']})\n\n**Type:** @{body('Get_the_request')?['RequestType']?['Value']}  \n**Department:** @{body('Get_the_request')?['Department']?['Value']}  \n**Priority:** @{body('Get_the_request')?['Priority']?['Value']}\n\n@{body('Get_the_request')?['Description']}",
+                      "WebhookApprovalCreationInput/itemLink": "@{parameters('Site Url (ria_SiteUrl)')}/Lists/Requests/DispForm.aspx?ID=@{triggerBody()?['number']}",
+                      "WebhookApprovalCreationInput/itemLinkDescription": "Open request #@{triggerBody()?['number']}",
+                      "WebhookApprovalCreationInput/enableNotifications": true,
+                      "WebhookApprovalCreationInput/enableReassignment": true
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {
+                    "Mark_request_as_Escalated": [
+                      "Succeeded"
+                    ]
+                  }
+                }
+              },
+              "runAfter": {
+                "Ask_primary_approver": [
+                  "TimedOut"
+                ]
+              }
+            },
+            "Collect_the_decision": {
+              "type": "Compose",
+              "inputs": "@if(equals(actions('Ask_primary_approver')?['status'], 'Succeeded'), body('Ask_primary_approver'), body('Ask_backup_approver'))",
+              "runAfter": {
+                "Escalate_to_backup": [
+                  "Succeeded",
+                  "Skipped"
+                ]
+              }
+            },
+            "Get_the_request_after_the_decision": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('Site Url (ria_SiteUrl)')",
+                  "table": "@parameters('Requests List (ria_RequestsList)')",
+                  "id": "@triggerBody()?['number']"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Collect_the_decision": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Check_the_request_was_not_cancelled_while_waiting": {
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@body('Get_the_request_after_the_decision')?['Status']?['Value']",
+                    "Cancelled"
+                  ]
+                }
+              },
+              "actions": {
+                "Set_outcome": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Outcome",
+                    "value": "@outputs('Collect_the_decision')?['outcome']"
+                  },
+                  "runAfter": {}
+                },
+                "Set_decided_by": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "DecidedBy",
+                    "value": "@first(outputs('Collect_the_decision')?['responses'])?['responder']?['email']"
+                  },
+                  "runAfter": {
+                    "Set_outcome": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Set_comments": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Comments",
+                    "value": "@{coalesce(first(outputs('Collect_the_decision')?['responses'])?['comments'], '')}"
+                  },
+                  "runAfter": {
+                    "Set_decided_by": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Append_to_approval_history": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "PatchItem",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                    },
+                    "parameters": {
+                      "dataset": "@parameters('Site Url (ria_SiteUrl)')",
+                      "table": "@parameters('Requests List (ria_RequestsList)')",
+                      "id": "@triggerBody()?['number']",
+                      "item/Title": "@body('Get_the_request_after_the_decision')?['Title']",
+                      "item/RequestType/Value": "@body('Get_the_request_after_the_decision')?['RequestType']?['Value']",
+                      "item/Department/Value": "@body('Get_the_request_after_the_decision')?['Department']?['Value']",
+                      "item/RequesterEmail": "@body('Get_the_request_after_the_decision')?['RequesterEmail']",
+                      "item/Status/Value": "Pending Approval",
+                      "item/CurrentApproverEmail": "@variables('DecidedBy')",
+                      "item/DecisionComments": "@variables('Comments')",
+                      "item/ApprovalHistory": "@if(empty(body('Get_the_request_after_the_decision')?['ApprovalHistory']), concat('Stage ', string(triggerBody()?['number_1']), ' | ', variables('DecidedBy'), ' | ', variables('Outcome'), ' | ', variables('Comments'), ' | ', utcNow()), concat(body('Get_the_request_after_the_decision')?['ApprovalHistory'], decodeUriComponent('%0A'), concat('Stage ', string(triggerBody()?['number_1']), ' | ', variables('DecidedBy'), ' | ', variables('Outcome'), ' | ', variables('Comments'), ' | ', utcNow())))"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {
+                    "Set_comments": [
+                      "Succeeded"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Get_the_request_after_the_decision": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          },
+          "runAfter": {
+            "Get_the_request": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Respond_to_the_parent_flow": {
+          "type": "Response",
+          "kind": "PowerApp",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "outcome": "@variables('Outcome')",
+              "decidedby": "@variables('DecidedBy')",
+              "comments": "@variables('Comments')"
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "outcome": {
+                  "title": "Outcome",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                },
+                "decidedby": {
+                  "title": "DecidedBy",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                },
+                "comments": {
+                  "title": "Comments",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Check_the_request_is_still_open": [
+              "Succeeded"
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

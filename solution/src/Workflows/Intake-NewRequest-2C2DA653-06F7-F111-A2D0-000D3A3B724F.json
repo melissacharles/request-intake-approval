@@ -1,0 +1,755 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_microsoftforms": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ria_sharedmicrosoftforms"
+        },
+        "api": {
+          "name": "shared_microsoftforms"
+        }
+      },
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ria_sharedsharepointonline"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ria_sharedoffice365"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      },
+      "shared_teams": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ria_sharedteams"
+        },
+        "api": {
+          "name": "shared_teams"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Site Url (ria_SiteUrl)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ria_SiteUrl"
+          }
+        },
+        "Requests List (ria_RequestsList)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ria_RequestsList"
+          }
+        },
+        "Routing List (ria_RoutingList)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ria_RoutingList"
+          }
+        },
+        "Admin Team Id (ria_AdminTeamId)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ria_AdminTeamId"
+          }
+        },
+        "Admin Channel Id (ria_AdminChannelId)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ria_AdminChannelId"
+          }
+        },
+        "Intake Form Id (ria_IntakeFormId)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ria_IntakeFormId"
+          }
+        },
+        "Default Escalation Hours (ria_DefaultEscalationHours)": {
+          "defaultValue": 0,
+          "type": "Float",
+          "metadata": {
+            "schemaName": "ria_DefaultEscalationHours"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_new_request_is_submitted": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_microsoftforms",
+              "operationId": "CreateFormWebhook",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_microsoftforms"
+            },
+            "parameters": {
+              "form_id": "@parameters('Intake Form Id (ria_IntakeFormId)')"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "splitOn": "@triggerOutputs()?['body/value']"
+        }
+      },
+      "actions": {
+        "Build_link_to_this_run": {
+          "type": "Compose",
+          "inputs": "@concat('https://make.powerautomate.com/environments/', workflow()?['tags']?['environmentName'], '/flows/', workflow()?['name'], '/runs/', workflow()?['run']?['name'])",
+          "runAfter": {}
+        },
+        "Initialize_request_outcome": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "RequestOutcome",
+                "type": "string",
+                "value": "Approve"
+              }
+            ]
+          },
+          "runAfter": {
+            "Build_link_to_this_run": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Initialize_last_decision": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "LastDecision",
+                "type": "object",
+                "value": {}
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_request_outcome": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Initialize_failure_reason": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "FailureReason",
+                "type": "string",
+                "value": ""
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_last_decision": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Get_response_details": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_microsoftforms",
+                  "operationId": "GetFormResponseById",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_microsoftforms"
+                },
+                "parameters": {
+                  "form_id": "@parameters('Intake Form Id (ria_IntakeFormId)')",
+                  "response_id": "@triggerOutputs()?['body/resourceData/responseId']"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {}
+            },
+            "Look_up_requester_name": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "HttpRequest",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('Site Url (ria_SiteUrl)')",
+                  "parameters/method": "POST",
+                  "parameters/uri": "_api/web/ensureuser",
+                  "parameters/headers": {
+                    "Accept": "application/json;odata=nometadata",
+                    "Content-Type": "application/json;odata=nometadata"
+                  },
+                  "parameters/body": "{\"logonName\":\"i:0#.f|membership|@{outputs('Get_response_details')?['body/responder']}\"}"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Get_response_details": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Create_request_item": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "PostItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('Site Url (ria_SiteUrl)')",
+                  "table": "@parameters('Requests List (ria_RequestsList)')",
+                  "item/Title": "@outputs('Get_response_details')?['body/r8e443425ff1b43ed92e1e210f9380a93']",
+                  "item/RequestType/Value": "@outputs('Get_response_details')?['body/rb1944c02589940f6969a4d3b82e27e97']",
+                  "item/Department/Value": "@outputs('Get_response_details')?['body/r512b0117d66041f793c45da8cf5202b0']",
+                  "item/Description": "@outputs('Get_response_details')?['body/rb11d2752ae234e78a52857409e2574e2']",
+                  "item/Priority/Value": "@outputs('Get_response_details')?['body/ra8f62e12249847b8afed7e04f06127e7']",
+                  "item/RequesterEmail": "@outputs('Get_response_details')?['body/responder']",
+                  "item/RequesterName": "@body('Look_up_requester_name')?['Title']",
+                  "item/Status/Value": "Submitted",
+                  "item/SubmittedOn": "@outputs('Get_response_details')?['body/submitDate']",
+                  "item/FormResponseId": "@triggerOutputs()?['body/resourceData/responseId']",
+                  "item/FlowRunUrl": "@outputs('Build_link_to_this_run')"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Look_up_requester_name": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Get_routing_rows_for_request_type": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "GetItems",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('Site Url (ria_SiteUrl)')",
+                  "table": "@parameters('Routing List (ria_RoutingList)')",
+                  "$filter": "RequestType eq '@{outputs('Get_response_details')?['body/rb1944c02589940f6969a4d3b82e27e97']}' and (Department eq '@{outputs('Get_response_details')?['body/r512b0117d66041f793c45da8cf5202b0']}' or Department eq 'Any') and Active eq 1",
+                  "$orderby": "Stage asc"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Create_request_item": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Keep_department_specific_rows": {
+              "type": "Query",
+              "inputs": {
+                "from": "@body('Get_routing_rows_for_request_type')?['value']",
+                "where": "@equals(item()?['Department']?['Value'], outputs('Get_response_details')?['body/r512b0117d66041f793c45da8cf5202b0'])"
+              },
+              "runAfter": {
+                "Get_routing_rows_for_request_type": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "List_department_specific_stages": {
+              "type": "Select",
+              "inputs": {
+                "from": "@body('Keep_department_specific_rows')",
+                "select": "@item()?['Stage']"
+              },
+              "runAfter": {
+                "Keep_department_specific_rows": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Keep_Any_rows_without_a_department_override": {
+              "type": "Query",
+              "inputs": {
+                "from": "@body('Get_routing_rows_for_request_type')?['value']",
+                "where": "@and(equals(item()?['Department']?['Value'], 'Any'), not(contains(body('List_department_specific_stages'), item()?['Stage'])))"
+              },
+              "runAfter": {
+                "List_department_specific_stages": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Build_the_approval_chain": {
+              "type": "Compose",
+              "inputs": "@sort(union(body('Keep_department_specific_rows'), body('Keep_Any_rows_without_a_department_override')), 'Stage')",
+              "runAfter": {
+                "Keep_Any_rows_without_a_department_override": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Check_a_route_was_found": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@length(outputs('Build_the_approval_chain'))",
+                  0
+                ]
+              },
+              "actions": {
+                "Record_no_route_as_the_failure_reason": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "FailureReason",
+                    "value": "No active routing row for this request type and department"
+                  },
+                  "runAfter": {}
+                },
+                "Fail_because_no_routing_rows_match": {
+                  "type": "Compose",
+                  "inputs": "@int(variables('FailureReason'))",
+                  "runAfter": {
+                    "Record_no_route_as_the_failure_reason": [
+                      "Succeeded"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Build_the_approval_chain": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Set_status_to_Pending_Approval": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "PatchItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('Site Url (ria_SiteUrl)')",
+                  "table": "@parameters('Requests List (ria_RequestsList)')",
+                  "id": "@body('Create_request_item')?['ID']",
+                  "item/Title": "@body('Create_request_item')?['Title']",
+                  "item/RequestType/Value": "@body('Create_request_item')?['RequestType']?['Value']",
+                  "item/Department/Value": "@body('Create_request_item')?['Department']?['Value']",
+                  "item/RequesterEmail": "@body('Create_request_item')?['RequesterEmail']",
+                  "item/Status/Value": "Pending Approval",
+                  "item/TotalStages": "@length(outputs('Build_the_approval_chain'))",
+                  "item/FlowRunUrl": "@outputs('Build_link_to_this_run')"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Check_a_route_was_found": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Send_confirmation_email_to_requester": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_office365",
+                  "operationId": "SendEmailV2",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                },
+                "parameters": {
+                  "emailMessage/To": "@body('Create_request_item')?['RequesterEmail']",
+                  "emailMessage/Subject": "Request #@{body('Create_request_item')?['ID']} received: @{body('Create_request_item')?['Title']}",
+                  "emailMessage/Body": "<p>Hi @{body('Create_request_item')?['RequesterName']},</p><p>Your request <b>#@{body('Create_request_item')?['ID']}</b> (@{outputs('Get_response_details')?['body/rb1944c02589940f6969a4d3b82e27e97']}) was received and is now waiting on approval. It has @{length(outputs('Build_the_approval_chain'))} approval stage(s).</p><p>You can check its status or cancel it in the My Requests app.</p>",
+                  "emailMessage/Importance": "Normal"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Set_status_to_Pending_Approval": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Run_each_approval_stage": {
+              "type": "Foreach",
+              "foreach": "@outputs('Build_the_approval_chain')",
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              },
+              "actions": {
+                "Check_no_earlier_stage_ended_the_request": {
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@variables('RequestOutcome')",
+                      "Approve"
+                    ]
+                  },
+                  "actions": {
+                    "Run_approval_stage": {
+                      "type": "Workflow",
+                      "inputs": {
+                        "host": {
+                          "workflowReferenceName": "7844f2e9-09f7-f111-a2d0-000d3a3b724f"
+                        },
+                        "body": {
+                          "number": "@body('Create_request_item')?['ID']",
+                          "number_1": "@items('Run_each_approval_stage')?['Stage']",
+                          "text": "@items('Run_each_approval_stage')?['ApproverEmail']",
+                          "text_1": "@coalesce(items('Run_each_approval_stage')?['BackupApproverEmail'], items('Run_each_approval_stage')?['ApproverEmail'])",
+                          "number_2": "@coalesce(items('Run_each_approval_stage')?['EscalationHours'], parameters('Default Escalation Hours (ria_DefaultEscalationHours)'))"
+                        }
+                      },
+                      "runAfter": {}
+                    },
+                    "Record_the_stage_outcome": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "RequestOutcome",
+                        "value": "@body('Run_approval_stage')?['outcome']"
+                      },
+                      "runAfter": {
+                        "Run_approval_stage": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
+                    "Keep_the_stage_decision": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "LastDecision",
+                        "value": "@body('Run_approval_stage')"
+                      },
+                      "runAfter": {
+                        "Record_the_stage_outcome": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
+                    "Check_the_stage_returned_a_decision": {
+                      "type": "If",
+                      "expression": {
+                        "not": {
+                          "contains": [
+                            "@createArray('Approve', 'Reject', 'Cancelled')",
+                            "@variables('RequestOutcome')"
+                          ]
+                        }
+                      },
+                      "actions": {
+                        "Record_missing_decision_as_the_failure_reason": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "FailureReason",
+                            "value": "The approval stage returned no decision"
+                          },
+                          "runAfter": {}
+                        },
+                        "Fail_because_the_stage_returned_no_decision": {
+                          "type": "Compose",
+                          "inputs": "@int(variables('FailureReason'))",
+                          "runAfter": {
+                            "Record_missing_decision_as_the_failure_reason": [
+                              "Succeeded"
+                            ]
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {
+                        "Keep_the_stage_decision": [
+                          "Succeeded"
+                        ]
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {}
+                }
+              },
+              "runAfter": {
+                "Send_confirmation_email_to_requester": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Set_the_final_status": {
+              "type": "Switch",
+              "expression": "@variables('RequestOutcome')",
+              "cases": {
+                "Approved": {
+                  "case": "Approve",
+                  "actions": {
+                    "Mark_request_as_Approved": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_sharepointonline",
+                          "operationId": "PatchItem",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                        },
+                        "parameters": {
+                          "dataset": "@parameters('Site Url (ria_SiteUrl)')",
+                          "table": "@parameters('Requests List (ria_RequestsList)')",
+                          "id": "@body('Create_request_item')?['ID']",
+                          "item/Title": "@body('Create_request_item')?['Title']",
+                          "item/RequestType/Value": "@body('Create_request_item')?['RequestType']?['Value']",
+                          "item/Department/Value": "@body('Create_request_item')?['Department']?['Value']",
+                          "item/RequesterEmail": "@body('Create_request_item')?['RequesterEmail']",
+                          "item/Status/Value": "Approved",
+                          "item/FlowRunUrl": "@outputs('Build_link_to_this_run')",
+                          "item/DecisionOn": "@utcNow()"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "runAfter": {}
+                    },
+                    "Send_approved_email_to_requester": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_office365",
+                          "operationId": "SendEmailV2",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                        },
+                        "parameters": {
+                          "emailMessage/To": "@body('Create_request_item')?['RequesterEmail']",
+                          "emailMessage/Subject": "Request #@{body('Create_request_item')?['ID']} approved: @{body('Create_request_item')?['Title']}",
+                          "emailMessage/Body": "<p>Hi @{body('Create_request_item')?['RequesterName']},</p><p>Your request <b>#@{body('Create_request_item')?['ID']}</b> was <b>approved</b> by @{variables('LastDecision')?['decidedby']}.</p><p>Comments: @{variables('LastDecision')?['comments']}</p>",
+                          "emailMessage/Importance": "Normal"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "runAfter": {
+                        "Mark_request_as_Approved": [
+                          "Succeeded"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "Rejected": {
+                  "case": "Reject",
+                  "actions": {
+                    "Mark_request_as_Rejected": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_sharepointonline",
+                          "operationId": "PatchItem",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                        },
+                        "parameters": {
+                          "dataset": "@parameters('Site Url (ria_SiteUrl)')",
+                          "table": "@parameters('Requests List (ria_RequestsList)')",
+                          "id": "@body('Create_request_item')?['ID']",
+                          "item/Title": "@body('Create_request_item')?['Title']",
+                          "item/RequestType/Value": "@body('Create_request_item')?['RequestType']?['Value']",
+                          "item/Department/Value": "@body('Create_request_item')?['Department']?['Value']",
+                          "item/RequesterEmail": "@body('Create_request_item')?['RequesterEmail']",
+                          "item/Status/Value": "Rejected",
+                          "item/FlowRunUrl": "@outputs('Build_link_to_this_run')",
+                          "item/DecisionOn": "@utcNow()"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "runAfter": {}
+                    },
+                    "Send_rejected_email_to_requester": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_office365",
+                          "operationId": "SendEmailV2",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                        },
+                        "parameters": {
+                          "emailMessage/To": "@body('Create_request_item')?['RequesterEmail']",
+                          "emailMessage/Subject": "Request #@{body('Create_request_item')?['ID']} rejected: @{body('Create_request_item')?['Title']}",
+                          "emailMessage/Body": "<p>Hi @{body('Create_request_item')?['RequesterName']},</p><p>Your request <b>#@{body('Create_request_item')?['ID']}</b> was <b>rejected</b> by @{variables('LastDecision')?['decidedby']}.</p><p>Comments: @{variables('LastDecision')?['comments']}</p>",
+                          "emailMessage/Importance": "Normal"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "runAfter": {
+                        "Mark_request_as_Rejected": [
+                          "Succeeded"
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "default": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Run_each_approval_stage": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_failure_reason": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Find_the_failed_action": {
+              "type": "Query",
+              "inputs": {
+                "from": "@result('Try')",
+                "where": "@equals(item()?['status'], 'Failed')"
+              },
+              "runAfter": {}
+            },
+            "Work_out_the_failure_reason": {
+              "type": "Compose",
+              "inputs": "@if(empty(variables('FailureReason')), coalesce(first(body('Find_the_failed_action'))?['error']?['message'], 'Intake failed'), variables('FailureReason'))",
+              "runAfter": {
+                "Find_the_failed_action": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Check_a_request_item_was_created": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@empty(string(body('Create_request_item')?['ID']))",
+                  false
+                ]
+              },
+              "actions": {
+                "Mark_request_as_Error": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "PatchItem",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                    },
+                    "parameters": {
+                      "dataset": "@parameters('Site Url (ria_SiteUrl)')",
+                      "table": "@parameters('Requests List (ria_RequestsList)')",
+                      "id": "@body('Create_request_item')?['ID']",
+                      "item/Title": "@body('Create_request_item')?['Title']",
+                      "item/RequestType/Value": "@body('Create_request_item')?['RequestType']?['Value']",
+                      "item/Department/Value": "@body('Create_request_item')?['Department']?['Value']",
+                      "item/RequesterEmail": "@body('Create_request_item')?['RequesterEmail']",
+                      "item/Status/Value": "Error",
+                      "item/FlowRunUrl": "@outputs('Build_link_to_this_run')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {}
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Work_out_the_failure_reason": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Post_alert_to_admin_channel": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_teams",
+                  "operationId": "PostMessageToConversation",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+                },
+                "parameters": {
+                  "poster": "Flow bot",
+                  "location": "Channel",
+                  "body/recipient/groupId": "@parameters('Admin Team Id (ria_AdminTeamId)')",
+                  "body/recipient/channelId": "@parameters('Admin Channel Id (ria_AdminChannelId)')",
+                  "body/messageBody": "<p><b>Intake - New Request failed</b></p><p>Request ID: @{if(empty(string(body('Create_request_item')?['ID'])), 'not created', string(body('Create_request_item')?['ID']))}<br>Failed action: @{first(body('Find_the_failed_action'))?['name']}<br>Reason: @{outputs('Work_out_the_failure_reason')}<br><a href=\"@{outputs('Build_link_to_this_run')}\">Open the failed run</a></p>"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Check_a_request_item_was_created": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped"
+                ]
+              }
+            },
+            "End_run_as_failed": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "IntakeFailed",
+                  "message": "@{outputs('Work_out_the_failure_reason')}"
+                }
+              },
+              "runAfter": {
+                "Post_alert_to_admin_channel": [
+                  "Succeeded",
+                  "Failed"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
