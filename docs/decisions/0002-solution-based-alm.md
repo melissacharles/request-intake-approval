@@ -11,13 +11,17 @@ Flows and apps built outside a solution are tied to one environment and one pers
 - Build the app and both flows inside one solution, `RequestIntakeApproval`, under a custom publisher prefix (`ria_`).
 - Put every environment-specific value in an environment variable:
 
-| Variable | Example |
-|---|---|
-| `ria_SiteUrl` | `https://contoso.sharepoint.com/sites/requests-dev` |
-| `ria_RequestsList` | Requests list ID |
-| `ria_RoutingList` | Approval Routing list ID |
-| `ria_AdminEmail` | Admin mailbox or channel email for failure alerts |
-| `ria_DefaultEscalationHours` | `48` |
+| Variable | Type | Example |
+|---|---|---|
+| `ria_SiteUrl` | Data source (SharePoint site) | `https://contoso.sharepoint.com/sites/requests-dev` |
+| `ria_RequestsList` | Data source (SharePoint list) | Requests list ID |
+| `ria_RoutingList` | Data source (SharePoint list) | Approval Routing list ID |
+| `ria_AdminTeamId` | Text | ID of the Teams team that gets failure alerts |
+| `ria_AdminChannelId` | Text | ID of the channel in that team, for example `19:...@thread.tacv2` |
+| `ria_DefaultEscalationHours` | Decimal number | `48` |
+
+- Only `ria_DefaultEscalationHours` has a default value in the solution. The others have a current value in Dev only, with "Export value" turned off, so Dev addresses never ship in the package. Each environment gets its values from its deployment settings file.
+- Failure alerts post to a Teams channel, so the team and channel IDs are variables. I started with a single admin email variable and replaced it once alerts moved to Teams.
 
 - Use connection references for SharePoint, Forms, Approvals, Teams and Outlook, so each environment binds its own connections at import.
 - Develop in a dev environment as an unmanaged solution. Deploy to test and prod only as a managed solution.

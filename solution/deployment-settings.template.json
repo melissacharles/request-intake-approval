@@ -3,7 +3,8 @@
     { "SchemaName": "ria_SiteUrl", "Value": "https://contoso.sharepoint.com/sites/requests-test" },
     { "SchemaName": "ria_RequestsList", "Value": "<requests-list-id>" },
     { "SchemaName": "ria_RoutingList", "Value": "<approval-routing-list-id>" },
-    { "SchemaName": "ria_AdminEmail", "Value": "request-admins@contoso.com" },
+    { "SchemaName": "ria_AdminTeamId", "Value": "<admin-team-id>" },
+    { "SchemaName": "ria_AdminChannelId", "Value": "<admin-channel-id>" },
     { "SchemaName": "ria_DefaultEscalationHours", "Value": "48" }
   ],
   "ConnectionReferences": [
