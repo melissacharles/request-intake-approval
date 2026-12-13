@@ -48,33 +48,56 @@ Notes:
 
 ## Approval - Run Stage (child flow)
 
-**Trigger:** *Manually trigger a flow* (child flow), inputs: request ID, stage, approver, backup approver, escalation hours.
+**Trigger:** *Manually trigger a flow* (child flow), inputs: RequestId, Stage, ApproverEmail, BackupApproverEmail, EscalationHours. The intake flow calls it once per stage with *Run a Child Flow*.
 
 ```
-Check the request is still Pending Approval   if cancelled, return Cancelled
-Update item: CurrentStage, CurrentApproverEmail
-
-Start and wait for an approval (Approve/Reject - First to respond)
-  assigned to: primary approver
-  timeout: PT{EscalationHours}H                set in the action's settings
-
-If the approval timed out
-  Update item: Status = Escalated
-  Start and wait for an approval
-    assigned to: backup approver
-    details note that the primary didn't respond
-
-Append to ApprovalHistory: stage, approver, outcome, comments, time
-Respond to the parent flow: outcome, approver, comments
+Initialize outcome / decided by / comments    Outcome starts as Cancelled
+Get the request
+Check the request is still open               Pending Approval or Escalated, otherwise return Cancelled
+  Record current stage and approver           CurrentStage, CurrentApproverEmail
+  Ask primary approver                        Approve/Reject, first to respond
+                                              timeout in the action's settings: PT{EscalationHours}H
+  Escalate to backup                          runs only if Ask primary approver timed out
+    Mark request as Escalated                 CurrentApproverEmail = backup
+    Ask backup approver                       details say the primary didn't respond in time
+  Collect the decision                        whichever approval finished
+  Get the request after the decision
+  Check the request was not cancelled while waiting
+    Set outcome / decided by / comments
+    Append to approval history                one line per stage: stage | approver | outcome | comments | time
+Respond to the parent flow                    outcome, decided by, comments
 ```
+
+In the intake flow, after the confirmation email:
+
+```
+Run each approval stage                       Apply to each over the chain, concurrency 1
+  Check no earlier stage ended the request
+    Run approval stage                        child flow; backup defaults to the primary,
+                                              hours default to ria_DefaultEscalationHours
+    Record the stage outcome
+    Keep the stage decision
+    Check the stage returned a decision       anything but Approve, Reject or Cancelled fails into Catch
+Set the final status                          Switch on the outcome
+  Approve: Mark request as Approved, Send approved email to requester
+  Reject:  Mark request as Rejected, Send rejected email to requester
+  Cancelled: nothing, the app already set the status
+```
+
+Notes:
+- Escalation leaves the primary's approval open. If the primary answers it late, the answer is ignored, because the flow has already moved on to the backup. The Approvals connector has no action to withdraw an approval that has been sent.
+- Cancelling is checked at stage boundaries. If a requester cancels while an approval is waiting, the approver's answer is ignored when it comes in and the request stays Cancelled, but the approval itself stays open until someone answers it.
+- I tested escalation with the timeout set to `PT5M`, then set it back to `PT{EscalationHours}H`.
+- Approvals live in the environment the flow runs in. Approvers in a non-default environment won't see them in the Power Automate Approvals page unless they switch to that environment, so they answer from the approval email instead.
 
 ## Error handling
 
-- **Try/Catch scopes in both flows.** The Catch scope uses *Configure run after* set to *has failed* and *has timed out*. A failure never leaves a request stuck in `Submitted` with nobody told.
+- **Try/Catch scopes in the intake flow.** The Catch scope uses *Configure run after* set to *has failed* and *has timed out*. A failure never leaves a request stuck in `Submitted` with nobody told. The child flow has no Catch of its own. If it fails, *Run approval stage* fails in the intake flow and the intake Catch handles it.
 - **Retries.** SharePoint and Outlook actions use the default exponential retry policy, which covers throttling (429) without custom logic.
-- **Timeout ceiling.** A flow run can last at most 30 days. Escalation hours plus the backup's wait stay well under that. If both people ignore a request, the run fails into Catch and the admin channel picks it up.
+- **Timeout ceiling.** A flow run can last at most 30 days. The backup approval has no timeout of its own, so a request that both people ignore runs until that limit. I haven't tested that case here.
 
 ## Naming
 
 - Flows: `<Area> - <What it does>`, for example `Intake - New Request`.
 - Actions: renamed to say what they do, for example `Get routing rows for request type`, so the run history reads as plain steps.
+- Environment variables show up in a flow definition as parameters named `<Display name> (<schema name>)`. A Decimal number variable has to be declared as type `Float`. Declaring it as `Number` makes the save fail with a misleading "missing required field 'definition'" error.

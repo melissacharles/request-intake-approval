@@ -10,7 +10,7 @@ For whoever supports the platform after handoff.
 
 ### Change an approver
 
-Edit the row in **Approval Routing**. New requests pick it up immediately. Requests already waiting stay with the old approver. Reassign those from the approval in Teams or the Approvals app.
+Edit the row in **Approval Routing**. New requests pick it up immediately. Requests already waiting stay with the old approver. Reassign those from the approval email or from the Approvals page in this platform's environment.
 
 ### Add a request type
 
@@ -31,8 +31,8 @@ Set `Active` to No on that routing row. Turn it back on when done.
 |---|---|---|
 | Request stuck in **Submitted** | Intake flow failed before routing | Open `FlowRunUrl` on the item, read the failed action, fix and resubmit |
 | Request in **Error**, alert says no route | No active routing row for that type and department | Add a row (or an `Any` row), then resubmit |
-| Request in **Escalated** for days | Backup approver also hasn't responded | Contact the backup, or reassign the approval in Teams |
-| Approver says they got no Teams card | Teams notifications off, or wrong email in routing | Check the approver email, ask them to check the Approvals app |
+| Request in **Escalated** for days | Backup approver also hasn't responded | Contact the backup, or reassign the approval from the approval email |
+| Approver says they got no approval | Wrong email in routing, or they're looking in the wrong place | Check the approver email in routing. Ask them to check their email, or to switch the Power Automate Approvals page to this platform's environment |
 | Requester can't see their request in the app | Email on the item doesn't match their sign-in | Fix `RequesterEmail` on the item |
 | Flow turned itself off | Connection expired or its owner left | Fix the connection reference under the solution and turn the flow back on |
 

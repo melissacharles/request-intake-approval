@@ -2,7 +2,7 @@
 
 ## Submitting a request
 
-1. Open the **Request form** link (pinned in Teams and on the intranet).
+1. Open the **Request form** link.
 2. Choose the request type and your department, describe what you need, and submit.
 3. You'll get a confirmation email with your request number.
 
@@ -20,10 +20,12 @@ Open the **My Requests** app. It lists everything you've submitted, newest first
 | Completed | Approved and fulfilled |
 | Error | Something went wrong. The support team has already been alerted |
 
-To cancel, open the request and choose **Cancel request**. You can cancel until a final decision is made.
+To cancel, open the request and choose **Cancel request**. You can cancel until a final decision is made. If an approver already has the request open, they may still see it, but their answer won't change anything once you've cancelled.
 
 ## For approvers
 
-Approval requests arrive as a card in Teams (and in the Approvals app). Open the card, read the details, add a comment if you like, and choose **Approve** or **Reject**.
+Approval requests arrive by email, with **Approve** and **Reject** buttons. Read the details, add a comment if you like, and choose one.
+
+The Approvals page in Power Automate only lists approvals from the environment you have selected, and the platform runs in its own environment, so answering from the email is the simplest way.
 
 If you don't respond within the time set for that stage (usually 48 hours), the request moves to your backup approver.
