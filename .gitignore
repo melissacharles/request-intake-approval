@@ -1,0 +1,12 @@
+# Build output
+out/
+*.zip
+
+# Environment-specific settings (IDs and connection references)
+solution/deployment-settings.*.json
+!solution/deployment-settings.template.json
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/

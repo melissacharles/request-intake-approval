@@ -1,0 +1,16 @@
+{
+  "EnvironmentVariables": [
+    { "SchemaName": "ria_SiteUrl", "Value": "https://contoso.sharepoint.com/sites/requests-test" },
+    { "SchemaName": "ria_RequestsList", "Value": "<requests-list-id>" },
+    { "SchemaName": "ria_RoutingList", "Value": "<approval-routing-list-id>" },
+    { "SchemaName": "ria_AdminEmail", "Value": "request-admins@contoso.com" },
+    { "SchemaName": "ria_DefaultEscalationHours", "Value": "48" }
+  ],
+  "ConnectionReferences": [
+    { "LogicalName": "ria_sharedsharepointonline", "ConnectionId": "<connection-id>", "ConnectorId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline" },
+    { "LogicalName": "ria_sharedmicrosoftforms", "ConnectionId": "<connection-id>", "ConnectorId": "/providers/Microsoft.PowerApps/apis/shared_microsoftforms" },
+    { "LogicalName": "ria_sharedapprovals", "ConnectionId": "<connection-id>", "ConnectorId": "/providers/Microsoft.PowerApps/apis/shared_approvals" },
+    { "LogicalName": "ria_sharedteams", "ConnectionId": "<connection-id>", "ConnectorId": "/providers/Microsoft.PowerApps/apis/shared_teams" },
+    { "LogicalName": "ria_sharedoffice365", "ConnectionId": "<connection-id>", "ConnectorId": "/providers/Microsoft.PowerApps/apis/shared_office365" }
+  ]
+}

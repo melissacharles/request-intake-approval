@@ -1,0 +1,35 @@
+name: Solution check
+
+# Packs the unpacked source in solution/src and runs the Power Platform solution checker.
+# Run manually from the Actions tab. Needs a service principal with access to the Dev environment,
+# stored as repository secrets: PP_ENV_URL, PP_APP_ID, PP_CLIENT_SECRET, PP_TENANT_ID.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Power Platform tools
+        uses: microsoft/powerplatform-actions/actions-install@v1
+
+      - name: Pack solution
+        uses: microsoft/powerplatform-actions/pack-solution@v1
+        with:
+          solution-folder: solution/src
+          solution-file: out/RequestIntakeApproval.zip
+          solution-type: Unmanaged
+          process-canvas-apps: true
+
+      - name: Run solution checker
+        uses: microsoft/powerplatform-actions/check-solution@v1
+        with:
+          environment-url: ${{ secrets.PP_ENV_URL }}
+          app-id: ${{ secrets.PP_APP_ID }}
+          client-secret: ${{ secrets.PP_CLIENT_SECRET }}
+          tenant-id: ${{ secrets.PP_TENANT_ID }}
+          path: out/RequestIntakeApproval.zip
+          checker-logs-artifact-name: solution-checker-results
