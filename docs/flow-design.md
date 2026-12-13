@@ -8,6 +8,7 @@ Two cloud flows, both inside the solution.
 
 ```
 Build link to this run                        used for FlowRunUrl and the admin alert
+Initialize request outcome / last decision / failure reason
 
 Try (Scope)
   Get response details
@@ -19,12 +20,14 @@ Try (Scope)
   Keep Any rows without a department override
   Build the approval chain                    union of the two, sorted by Stage
   Check a route was found
-    if empty: Fail because no routing rows match
+    if empty: Record no route as the failure reason
+              Fail because no routing rows match
   Set status to Pending Approval              TotalStages
   Send confirmation email to requester
 
   Apply to each stage (sequential, concurrency 1)
     Run child flow: Approval - Run Stage
+    Check the stage returned a decision       if not: record the reason and fail
     If outcome = Rejected -> set Status = Rejected, stop loop
     If outcome = Cancelled -> stop loop
 
@@ -33,16 +36,18 @@ Try (Scope)
 
 Catch (Scope, runs after Try has failed or timed out)
   Find the failed action                      filters result('Try') for the failed step
+  Work out the failure reason                 the recorded reason, or the failed action's error
   Check a request item was created
     if yes: Mark request as Error
-  Post alert to admin channel                 request ID, failed action, error, link to this run
+  Post alert to admin channel                 request ID, failed action, reason, link to this run
   End run as failed                           so the run shows red in run history
 ```
 
 Notes:
 - The loop runs one stage at a time. Concurrency on *Apply to each* is set to 1 so stage 2 never starts before stage 1 is decided.
 - Every update writes `FlowRunUrl`, so an admin can open the exact run from the list item.
-- Power Automate has no throw action. `Fail because no routing rows match` is a Compose that converts a sentence to a number, which always fails, so the request lands in Catch with that sentence as the error.
+- Power Automate has no throw action. Where the flow fails on purpose, it first sets the `FailureReason` variable, then runs a Compose that converts that text to a number. The conversion always fails, so the request lands in Catch.
+- `result('Try')` only returns the actions directly inside Try, not ones nested in a condition, and the conversion error doesn't include the text anyway. So Catch reads the reason from `FailureReason` when it's set. For a missing route the alert shows the failed action `Check_a_route_was_found` and "Reason: No active routing row for this request type and department". For any other failure the reason is the failed action's error message.
 - Update item needs the list's required columns on every call, so each update passes Title, RequestType, Department and RequesterEmail through from `Create request item`.
 - Form answers are read by question ID (the `r...` keys in the response), not by question text.
 

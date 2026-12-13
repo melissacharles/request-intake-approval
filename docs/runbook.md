@@ -30,7 +30,7 @@ Set `Active` to No on that routing row. Turn it back on when done.
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | Request stuck in **Submitted** | Intake flow failed before routing | Open `FlowRunUrl` on the item, read the failed action, fix and resubmit |
-| Request in **Error**, alert says no route | No active routing row for that type and department | Add a row (or an `Any` row), then resubmit |
+| Request in **Error**, alert says "No active routing row for this request type and department" | No active routing row for that type and department | Add a row (or an `Any` row), then resubmit |
 | Request in **Escalated** for days | Backup approver also hasn't responded | Contact the backup, or reassign the approval from the approval email |
 | Approver says they got no approval | Wrong email in routing, or they're looking in the wrong place | Check the approver email in routing. Ask them to check their email, or to switch the Power Automate Approvals page to this platform's environment |
 | Requester can't see their request in the app | Email on the item doesn't match their sign-in | Fix `RequesterEmail` on the item |
