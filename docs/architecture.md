@@ -20,6 +20,51 @@ flowchart LR
 
 Everything except the Form and the SharePoint site lives in one solution: the canvas app, both flows, the environment variables and the connection references.
 
+## Request journey
+
+One request from submission to decision, including the escalation and no-route paths.
+
+```mermaid
+sequenceDiagram
+    actor Req as Requester
+    participant Form as Microsoft Forms
+    participant Intake as Intake flow
+    participant SP as SharePoint lists
+    participant Stage as Approval stage flow
+    actor Appr as Approver
+    actor Backup as Backup approver
+    participant Admin as Teams Alerts channel
+
+    Req->>Form: Submit request
+    Form->>Intake: New response
+    Intake->>SP: Create item as Submitted
+    Intake->>SP: Read routing rows for type and department
+    alt No routing row matches
+        Intake->>SP: Mark Error
+        Intake->>Admin: Alert with reason and run link
+    else Route found
+        Intake->>SP: Mark Pending Approval
+        Intake->>Req: Confirmation email with request number
+        loop Each stage, in order
+            Intake->>Stage: Run stage
+            Stage->>Appr: Approval email
+            alt Approver answers in time
+                Appr->>Stage: Approve or Reject
+            else No answer within EscalationHours
+                Stage->>SP: Mark Escalated
+                Stage->>Backup: Approval email
+                Backup->>Stage: Approve or Reject
+            end
+            Stage->>SP: Append to approval history
+            Stage->>Intake: Outcome
+        end
+        Note over Intake: A rejection or a cancel ends the loop early
+        Intake->>SP: Mark Approved or Rejected
+        Intake->>Req: Outcome email
+    end
+    Req->>SP: Check status or cancel in the My Requests app
+```
+
 ## Request lifecycle
 
 ```mermaid

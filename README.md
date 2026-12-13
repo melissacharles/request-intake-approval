@@ -86,6 +86,9 @@ solution/
 | Request form | ![Form](docs/images/form.png) |
 | Approval email | ![Approval email](docs/images/approval-email.png) |
 | Status app | ![App](docs/images/status-app.png) |
+| Request detail with approval history | ![Request detail](docs/images/request-detail.png) |
+| Approval Routing list | ![Routing list](docs/images/routing-list.png) |
+| Failure alert in Teams | ![Failure alert](docs/images/failure-alert.png) |
 | Intake flow | ![Flow](docs/images/intake-flow.png) |
 
 ## Known limits
