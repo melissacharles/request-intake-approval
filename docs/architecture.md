@@ -33,8 +33,9 @@ stateDiagram-v2
     PendingApproval --> Approved: last stage approved
     PendingApproval --> Rejected: any stage rejected
     PendingApproval --> Cancelled: requester cancels
-    Approved --> Completed: fulfilled
-    Error --> Submitted: admin resubmits
+    Escalated --> Cancelled: requester cancels
+    Approved --> Completed: fulfilled, set by hand
+    Error --> [*]: admin resubmits, which creates a new request
 ```
 
 ## Why it's split this way
@@ -55,4 +56,4 @@ stateDiagram-v2
 
 Flows run under one connection owner. In production that should be a dedicated service account, not a named employee, so approvals keep working when people leave.
 
-DLP: the solution uses only Business-group connectors (SharePoint, Forms, Approvals, Teams, Office 365 Outlook), so it runs under a standard tenant DLP policy without exceptions.
+DLP: the solution uses only standard Microsoft 365 connectors (SharePoint, Forms, Approvals, Teams, Office 365 Outlook) and no HTTP or custom connectors. In a tenant with a DLP policy, all five need to be in the same data group. My dev tenant has no DLP policy, so I haven't tested this against one.

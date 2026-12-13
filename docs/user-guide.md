@@ -17,7 +17,7 @@ Open the **My Requests** app. It lists everything you've submitted, newest first
 | Escalated | The first approver didn't respond in time, so it went to their backup |
 | Approved / Rejected | Decided. Comments from the approver are on the detail screen |
 | Cancelled | You cancelled it |
-| Completed | Approved and fulfilled |
+| Completed | Approved and fulfilled. Whoever fulfils the request sets this |
 | Error | Something went wrong. The support team has already been alerted |
 
 To cancel, open the request and choose **Cancel request**. You can cancel until a final decision is made. If an approver already has the request open, they may still see it, but their answer won't change anything once you've cancelled.

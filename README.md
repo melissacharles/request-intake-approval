@@ -26,7 +26,7 @@ More detail in [docs/architecture.md](docs/architecture.md).
 - **Multi-stage approvals:** approvers answer from an approval email. Each stage waits for a decision, escalates to a backup approver after a set number of hours, and records who decided and when.
 - **Tracking:** one SharePoint list holds every request and its current status, approver and stage.
 - **Status app:** a canvas app where requesters see their own requests, open details and cancel a request that hasn't been decided.
-- **Error handling:** every flow runs inside a Try/Catch scope. A failure marks the request as `Error` and posts the run link to an admin channel, so nothing fails silently.
+- **Error handling:** the intake flow runs inside a Try/Catch scope, and a failed approval stage fails into the same Catch. A failure marks the request as `Error` and posts the reason and the run link to an admin channel, so nothing fails silently.
 
 ## Tech
 
@@ -38,7 +38,7 @@ More detail in [docs/architecture.md](docs/architecture.md).
 | Notifications | Microsoft Teams, Outlook |
 | ALM | Solutions, environment variables, connection references, Power Platform CLI |
 | Provisioning | PnP PowerShell |
-| CI | GitHub Actions (Power Platform Actions, solution checker) |
+| CI | GitHub Actions workflow for the solution checker (written, not yet run) |
 
 ## Repo layout
 
@@ -92,6 +92,7 @@ solution/
 
 - SharePoint has no row-level security. The app uses each requester's own connection, and the Cancel button writes to the list, so requesters need edit rights on the Requests list. That means they could open the list in SharePoint and see or change other people's requests. This pattern fits internal, low-sensitivity requests. Sensitive requests should move to Dataverse (see [ADR 0001](docs/decisions/0001-sharepoint-over-dataverse.md)).
 - Approvals run under the flow owner's connection. In production this should be a service account, not a person.
+- I've built and tested the Dev environment only. The Test and Prod steps in [deployment.md](docs/deployment.md) and the solution checker workflow haven't been run yet.
 
 ## License
 

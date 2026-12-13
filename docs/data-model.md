@@ -15,7 +15,7 @@ One item per request.
 | Priority | Choice | Low, Normal, High |
 | RequesterEmail | Single line | **Indexed.** Used by the app to filter "my requests" |
 | RequesterName | Single line | |
-| Status | Choice | Submitted, Pending Approval, Escalated, Approved, Rejected, Cancelled, Completed, Error. **Indexed** |
+| Status | Choice | Submitted, Pending Approval, Escalated, Approved, Rejected, Cancelled, Completed, Error. **Indexed**. Completed is set by hand when an approved request is fulfilled. The flows never set it |
 | CurrentStage | Number | 1-based stage currently waiting |
 | TotalStages | Number | Set at intake from the routing list |
 | CurrentApproverEmail | Single line | Who the open approval is assigned to |

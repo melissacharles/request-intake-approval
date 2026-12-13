@@ -22,4 +22,4 @@ The simplest approach is to put a Switch on request type in the flow, with appro
 - Business owners maintain routing themselves, with no flow changes.
 - New request types need a new choice value plus routing rows, and nothing else.
 - Routing mistakes surface as alerts instead of silent auto-approvals.
-- The Routing list becomes important configuration, so only the business owner and admins can edit it, and version history is on.
+- The Routing list becomes important configuration, so only the business owner and admins should be able to edit it. The provisioning script turns on version history. Permissions are set per environment and aren't scripted.

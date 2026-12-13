@@ -29,7 +29,7 @@ Set `Active` to No on that routing row. Turn it back on when done.
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Request stuck in **Submitted** | Intake flow failed before routing | Open `FlowRunUrl` on the item, read the failed action, fix and resubmit |
+| Request stuck in **Submitted** | Intake flow failed and the Catch couldn't mark it as Error | Open `FlowRunUrl` on the item, read the failed action, fix and resubmit |
 | Request in **Error**, alert says "No active routing row for this request type and department" | No active routing row for that type and department | Add a row (or an `Any` row), then resubmit |
 | Request in **Escalated** for days | Backup approver also hasn't responded | Contact the backup, or reassign the approval from the approval email |
 | Approver says they got no approval | Wrong email in routing, or they're looking in the wrong place | Check the approver email in routing. Ask them to check their email, or to switch the Power Automate Approvals page to this platform's environment |
@@ -40,10 +40,11 @@ Set `Active` to No on that routing row. Turn it back on when done.
 
 1. Fix the cause.
 2. Open the failed intake run and choose **Resubmit**.
-3. Confirm the item moved to **Pending Approval**.
+3. The run starts again from the form response, so it creates a **new** request item with a new number. Check the new item reached **Pending Approval**.
+4. Set the old item to **Cancelled** and tell the requester their new request number, since their confirmation email had the old one.
 
 ## Ownership
 
-- Flows and connections are owned by the service account. Personal accounts shouldn't own anything in prod.
+- In prod, flows and connections should be owned by a service account. Personal accounts shouldn't own anything there. In Dev they're owned by my own account.
 - Routing list: business owner.
 - Changes to the app or flows go through Dev and a managed release, never as edits in Prod.

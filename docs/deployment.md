@@ -1,6 +1,6 @@
 # Deployment
 
-Three environments: **Dev** (unmanaged, where I build), **Test** and **Prod** (managed only).
+The design uses three environments: **Dev** (unmanaged, where I build), **Test** and **Prod** (managed only). So far I've built and tested Dev only. Steps 3 and 4 haven't been run against a Test or Prod environment yet.
 
 ## Prerequisites
 
@@ -96,10 +96,20 @@ Repeat with the Prod settings file.
 
 ## The Form
 
-Microsoft Forms isn't solution-aware. Each environment has its own form, owned by the service account. The intake flow's trigger reads the form ID from `ria_IntakeFormId`, so set it in that environment's settings file. The ID is the `id=` value in the form's edit URL. Recreate the form from `docs/images/form.png` or duplicate it from Dev.
+Microsoft Forms isn't solution-aware. Each environment needs its own form, owned by the service account in prod. The intake flow's trigger reads the form ID from `ria_IntakeFormId`, so set it in that environment's settings file. The ID is the `id=` value in the form's edit URL. Recreate the form or duplicate it from Dev. It has five required questions:
+
+| # | Question | Type | Maps to |
+|---|---|---|---|
+| 1 | Summary | Text | Title |
+| 2 | Request type | Choice: Software Access, Equipment, Facilities, Training, Other | RequestType |
+| 3 | Your department | Choice: Finance, HR, IT, Operations, Member Services | Department |
+| 4 | Describe what you need and why | Long text | Description |
+| 5 | Priority | Choice: Low, Normal, High | Priority |
+
+Set the form to record names, so the flow gets the requester's email.
 
 The intake flow reads answers by question ID, not question text. Check the question IDs on the new form (open `/formapi/api/forms('<form-id>')/questions` while signed in to Forms). If they differ from Dev, update the field mapping in `Create request item`, `Get routing rows for request type` and `Keep department specific rows` in Dev and release a new version.
 
 ## Rolling back
 
-Import the previous managed version from `out/` (or from the GitHub release). Managed solution imports replace the components, and data in SharePoint is untouched.
+Import the previous managed version. `out/` only holds the latest export and isn't in git, so keep each released managed zip somewhere safe. Managed solution imports replace the components, and data in SharePoint is untouched.
