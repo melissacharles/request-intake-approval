@@ -8,6 +8,7 @@ Three environments: **Dev** (unmanaged, where I build), **Test** and **Prod** (m
 - [PnP PowerShell](https://pnp.github.io/powershell/) 3.x, which needs PowerShell 7.4 or later
 - An Entra app registration for PnP (see below)
 - A SharePoint site per environment
+- Requesters, approvers and admins need a Microsoft 365 license that includes Exchange and Teams. My dev tenant started on Business Basic without Teams, so I added the Business Basic plan that includes Teams before building anything that sends approvals or alerts.
 
 I work on a Mac and installed the tools with Homebrew and the .NET SDK:
 
