@@ -5,8 +5,41 @@ Three environments: **Dev** (unmanaged, where I build), **Test** and **Prod** (m
 ## Prerequisites
 
 - [Power Platform CLI](https://learn.microsoft.com/power-platform/developer/cli/introduction) (`pac`)
-- [PnP PowerShell](https://pnp.github.io/powershell/) 2.x and an Entra app registration for it (PnP needs its own client ID)
+- [PnP PowerShell](https://pnp.github.io/powershell/) 3.x, which needs PowerShell 7.4 or later
+- An Entra app registration for PnP (see below)
 - A SharePoint site per environment
+
+I work on a Mac and installed the tools with Homebrew and the .NET SDK:
+
+```bash
+brew install --formula powershell
+brew install --cask dotnet-sdk
+dotnet tool install --global Microsoft.PowerApps.CLI.Tool
+pwsh -c 'Install-Module PnP.PowerShell -Scope CurrentUser -Force'
+```
+
+`dotnet tool install` puts `pac` in `~/.dotnet/tools`, so add that folder to your `PATH`.
+
+### PnP app registration
+
+PnP PowerShell no longer ships a shared sign-in app, so each tenant needs its own. Register it once:
+
+```powershell
+Register-PnPEntraIDAppForInteractiveLogin -ApplicationName "RIA PnP" -Tenant <tenant>.onmicrosoft.com
+```
+
+Sign in as an admin and accept the consent prompt. The command prints a client ID. Pass it as `-ClientId` to the provisioning script.
+
+## 0. Create the site
+
+```powershell
+Connect-PnPOnline -Url "https://<tenant>-admin.sharepoint.com" -ClientId "<pnp-app-client-id>" -Interactive
+New-PnPSite -Type TeamSiteWithoutMicrosoft365Group -Title "Requests Dev" `
+    -Url "https://<tenant>.sharepoint.com/sites/requests-dev" `
+    -Owner "<admin>@<tenant>.onmicrosoft.com" -Wait
+```
+
+I use a team site without a Microsoft 365 group, so the site doesn't come with a group, mailbox and team that the platform never uses.
 
 ## 1. Provision SharePoint
 
