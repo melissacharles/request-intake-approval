@@ -1,6 +1,6 @@
 # Request Intake & Approval Platform
 
-A reusable intake-and-approval pattern built on Microsoft Power Platform and SharePoint Online. Employees submit a request through Microsoft Forms, approvals are routed in Teams by request type and department, every request is tracked in SharePoint, and requesters check status in a Power Apps canvas app.
+A reusable intake-and-approval pattern built on Microsoft Power Platform and SharePoint Online. Employees submit a request through Microsoft Forms, approvals are routed by email to approvers picked by request type and department, every request is tracked in SharePoint, and requesters check status in a Power Apps canvas app.
 
 I built this as a portfolio project, modeled on intake and approval work I did in a previous role. All data here is sample data.
 
@@ -11,7 +11,7 @@ flowchart LR
     P1 --> L[(Requests list)]
     P1 --> C[(Approval Routing list)]
     P1 --> P2[Approval stage child flow]
-    P2 --> T[Teams approval]
+    P2 --> T[Approval email]
     P2 --> L
     R --> APP[My Requests app]
     APP --> L
@@ -23,7 +23,7 @@ More detail in [docs/architecture.md](docs/architecture.md).
 
 - **Intake:** a Microsoft Forms request form, so anyone in the tenant can submit without a Power Apps license or training.
 - **Routing:** approvers come from a configuration list, not from the flow. Adding a department or changing an approver is a list edit, not a code change.
-- **Multi-stage approvals in Teams:** each stage waits for a decision, escalates to a backup approver after a set number of hours, and records who decided and when.
+- **Multi-stage approvals:** approvers answer from an approval email. Each stage waits for a decision, escalates to a backup approver after a set number of hours, and records who decided and when.
 - **Tracking:** one SharePoint list holds every request and its current status, approver and stage.
 - **Status app:** a canvas app where requesters see their own requests, open details and cancel a request that hasn't been decided.
 - **Error handling:** every flow runs inside a Try/Catch scope. A failure marks the request as `Error` and posts the run link to an admin channel, so nothing fails silently.
@@ -83,7 +83,7 @@ solution/
 | | |
 |---|---|
 | Request form | ![Form](docs/images/form.png) |
-| Approval in Teams | ![Teams approval](docs/images/teams-approval.png) |
+| Approval email | ![Approval email](docs/images/approval-email.png) |
 | Status app | ![App](docs/images/status-app.png) |
 | Intake flow | ![Flow](docs/images/intake-flow.png) |
 

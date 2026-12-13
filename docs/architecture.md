@@ -9,14 +9,13 @@ flowchart LR
     P1 -->|create item| L[(SharePoint<br/>Requests list)]
     P1 -->|look up chain| C[(SharePoint<br/>Approval Routing list)]
     P1 -->|one call per stage| P2[Child flow: Approval - Run Stage]
-    P2 -->|approval card| T[Microsoft Teams]
+    P2 -->|approval email| T[Outlook<br/>approval email]
     A[Approver] -->|approve / reject| T
     P2 -->|update status| L
     P1 -->|confirmation and outcome| O[Outlook]
     R -->|checks status, cancels| APP[Power Apps<br/>My Requests]
     APP --> L
-    P1 -. on failure .-> ADM[Teams admin channel]
-    P2 -. on failure .-> ADM
+    P1 -. on failure, including a failed stage .-> ADM[Teams admin channel]
 ```
 
 Everything except the Form and the SharePoint site lives in one solution: the canvas app, both flows, the environment variables and the connection references.
@@ -50,7 +49,7 @@ stateDiagram-v2
 | Who | Access |
 |---|---|
 | Requesters | Submit through the Form. Read access to the Requests list through the app. The app filters to their own requests. |
-| Approvers | Act through Teams approval cards. No direct list edit rights needed. |
+| Approvers | Answer from the approval email. No direct list edit rights needed. |
 | Business owner | Edit rights on the Approval Routing list only. |
 | Admins | Full control of the site, owners of the flows. |
 
